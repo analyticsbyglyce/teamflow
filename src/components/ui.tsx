@@ -68,19 +68,28 @@ export function Modal({
   side?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+  // focus the first field once when the dialog opens (not on every re-render)
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     window.addEventListener("keydown", onKey);
-    ref.current?.querySelector<HTMLElement>("input,textarea,select,button")?.focus();
+    if (!ref.current?.contains(document.activeElement)) {
+      (bodyRef.current?.querySelector<HTMLElement>("input,textarea,select,button") ?? ref.current)?.focus();
+    }
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
       <div
         ref={ref}
+        tabIndex={-1}
         className={cn(
           "relative z-10 flex max-h-full flex-col bg-white shadow-xl",
           side
@@ -94,7 +103,7 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+        <div ref={bodyRef} className="overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );
