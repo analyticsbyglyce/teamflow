@@ -151,6 +151,6 @@ management can reopen any time with a reason.
 
 Calendar, notifications and reminders, Reports section with CSV/Excel/PDF exports, end-of-day
 snapshots and as-of reporting, holidays/leave calendars and shift schedules, editing a template's
-schedule (this/future occurrences), attachments and checklists, audit log UI, admin user-management
+schedule (this/future occurrences), attachments and checklists, audit log UI, an org settings screen,
 dark mode, and a full Playwright suite. Working days are configurable per organization in the
 database (`organizations.working_days`), not yet in the UI.
