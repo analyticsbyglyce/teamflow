@@ -61,7 +61,7 @@ if (await card.count()) {
 // supervisor cannot open another supervisor's board (falls back to own)
 await sup.goto(`${BASE}/board?user=10000000-0000-4000-a000-000000000004`);
 check(await sup.locator("text=Choose person").count() === 0, "supervisor has no person switcher");
-const res = await sup.goto(`${BASE}/team`);
+await sup.goto(`${BASE}/team`);
 check(sup.url().endsWith("/board"), "supervisor redirected away from Team Board");
 
 await mgr.goto(`${BASE}/team`);
