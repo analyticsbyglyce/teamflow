@@ -39,18 +39,18 @@ npm install
 npm run db:start          # starts local Supabase (db, auth, rest, realtime)
 npm run db:reset          # applies migrations + loads demo seed data
 cp .env.example .env.local
-# set NEXT_PUBLIC_SUPABASE_ANON_KEY to the ANON_KEY printed by `npx supabase status`
+# set NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY from `npx supabase status`
 # optional: NEXT_PUBLIC_SHOW_DEMO_LOGINS=true to show demo-account shortcuts on the login page
 npm run dev               # http://localhost:3000
 ```
 
-Demo accounts (development seed only, password `teamflow-demo`):
+Demo usernames (development seed only, password `teamflow-demo`):
 
 | Role | Email |
 |---|---|
-| Administrator | admin@teamflow.test |
-| Senior Manager | manager@teamflow.test |
-| Supervisors A–D | supervisor.a@teamflow.test … supervisor.d@teamflow.test |
+| Administrator | admin |
+| Senior Manager | manager |
+| Supervisors A–D | supervisor.a … supervisor.d |
 
 The seed creates 11 recurring deliverables per supervisor and ~60 days of history with on-time, late,
 overdue, blocked, in-progress, and excused (approved leave / cancelled) outcomes.
@@ -73,36 +73,31 @@ reason, reopen with reason, history preserved, late completion), excused tasks, 
 
 ## Deployment
 
-1. **Create a Supabase project** (free tier is fine). Note the project URL and anon/publishable key.
-2. **Apply the schema**: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
-   This also schedules the pg_cron job and adds `tasks` to the Realtime publication.
-   - If pg_cron is not enabled, enable it under *Database → Extensions* and re-run the last
-     migration, or schedule `select public.generate_task_occurrences();` every 15 minutes in
-     *Integrations → Cron*.
-3. **Do not load `seed.sql` in production.** Create the organization and users instead (below).
-4. **Deploy the Next.js app** (e.g. Vercel) with env vars `NEXT_PUBLIC_SUPABASE_URL` and
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY`. No service-role key is needed by the app.
-5. In Supabase *Auth → URL configuration*, set the site URL to your deployed domain.
+1. **Create a Supabase project** (free tier is fine).
+2. **Create the tables**: open *SQL Editor*, paste `supabase/setup/1-schema.sql`, Run.
+   (Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.)
+   This also schedules the pg_cron job and turns on Realtime for tasks. If pg_cron was not enabled,
+   enable it under *Database → Extensions* and schedule `select public.generate_task_occurrences();`
+   every 15 minutes in *Integrations → Cron*.
+3. **Create the first administrator**: in *Authentication → Users → Add user*, create
+   `admin@teamflow.local` with a strong password and tick *Auto Confirm User*. Then run
+   `supabase/setup/2-organization-and-users.sql` in the SQL Editor. Do **not** load `seed.sql` in production.
+4. **Deploy the app** (e.g. Vercel, import the GitHub repo) with these environment variables:
+   - `NEXT_PUBLIC_SUPABASE_URL` = `https://<project-ref>.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the anon / publishable key
+   - `SUPABASE_SERVICE_ROLE_KEY` = the service_role / secret key (server-only; used only by User Management)
+5. In Supabase *Authentication → URL Configuration*, set the Site URL to your deployed address.
+6. Sign in with username `admin`, open **User Management**, and add everyone else.
 
-### Creating the organization and users (until the admin screens are built)
+### Logins and user management
 
-Invite each user from *Authentication → Users* (or create them with a password), then in the SQL editor:
-
-```sql
-insert into organizations (name) values ('My Department') returning id;          -- -> ORG_ID
-insert into teams (org_id, name) values ('ORG_ID', 'Operations') returning id;   -- -> TEAM_ID
-insert into task_categories (org_id, name) values
-  ('ORG_ID','Daily Operations'),('ORG_ID','Reporting'),('ORG_ID','Attendance'),('ORG_ID','Staffing'),
-  ('ORG_ID','Quality Assurance'),('ORG_ID','Coaching'),('ORG_ID','Compliance'),('ORG_ID','Other');
--- one row per auth user; role: admin | senior_manager | supervisor
-insert into profiles (id, org_id, team_id, full_name, email, role) values
-  ('<auth user id>', 'ORG_ID', null,      'Department Head', 'head@company.com', 'admin'),
-  ('<auth user id>', 'ORG_ID', 'TEAM_ID', 'Senior Manager',  'sm@company.com',   'senior_manager'),
-  ('<auth user id>', 'ORG_ID', 'TEAM_ID', 'Supervisor A',    'a@company.com',    'supervisor');
-```
-
-To deactivate a user: `update profiles set is_active = false where id = '...'`. Their history is kept
-and no new occurrences are generated for them.
+People sign in with a **username and password**; no real email is needed. Usernames are stored in
+Supabase Auth as `username@teamflow.local` (change with `NEXT_PUBLIC_LOGIN_DOMAIN` before creating users).
+Administrators create users, set temporary passwords, reset passwords, change roles, and
+deactivate/reactivate accounts in **User Management**. Deactivated users cannot sign in, their history
+is kept, and no new occurrences are generated for them. Everyone can change their own password from the
+profile menu. These actions run as server actions that re-check the caller is an active administrator
+before using the service-role key, which never reaches the browser.
 
 ## Supervisor quick start
 
@@ -157,5 +152,5 @@ management can reopen any time with a reason.
 Calendar, notifications and reminders, Reports section with CSV/Excel/PDF exports, end-of-day
 snapshots and as-of reporting, holidays/leave calendars and shift schedules, editing a template's
 schedule (this/future occurrences), attachments and checklists, audit log UI, admin user-management
-screens, dark mode, and a full Playwright suite. Working days are configurable per organization in the
+dark mode, and a full Playwright suite. Working days are configurable per organization in the
 database (`organizations.working_days`), not yet in the UI.

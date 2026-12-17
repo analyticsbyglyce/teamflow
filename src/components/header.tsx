@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { LogOut, Plus, RefreshCw, Search } from "lucide-react";
+import { KeyRound, LogOut, Plus, RefreshCw, Search } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { isManagement } from "@/lib/types";
 import { nowInTz } from "@/lib/dates";
 import { format } from "date-fns";
 import { useApp } from "./app-context";
-import { Avatar, Button, Modal } from "./ui";
+import { Avatar, Button, Field, inputCls, Modal } from "./ui";
+import { displayUsername } from "@/lib/usernames";
 import { TaskForm } from "./task-form";
 import { useToast } from "./toast";
 
@@ -16,6 +17,7 @@ const TITLES: Record<string, string> = {
   "/board": "My Board",
   "/team": "Team Board",
   "/recurring": "Recurring Deliverables",
+  "/users": "User Management",
 };
 
 export function Header() {
@@ -27,6 +29,19 @@ export function Header() {
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pw, setPw] = useState({ a: "", b: "" });
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (pw.a.length < 8) return toast({ kind: "error", message: "Password must be at least 8 characters" });
+    if (pw.a !== pw.b) return toast({ kind: "error", message: "Passwords do not match" });
+    const { error } = await getBrowserClient().auth.updateUser({ password: pw.a });
+    if (error) return toast({ kind: "error", message: error.message });
+    setPwOpen(false);
+    setPw({ a: "", b: "" });
+    toast({ kind: "success", message: "Password changed" });
+  }
   const title = Object.entries(TITLES).find(([k]) => path.startsWith(k))?.[1] ?? "TeamFlow";
 
   async function sync() {
@@ -86,9 +101,18 @@ export function Header() {
             <div className="absolute right-0 top-10 w-56 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
               <div className="px-3 py-2">
                 <p className="truncate text-sm font-medium">{me.full_name}</p>
-                <p className="truncate text-xs text-slate-500">{me.email}</p>
+                <p className="truncate text-xs text-slate-500">{displayUsername(me.email)}</p>
                 <p className="mt-1 text-xs capitalize text-indigo-600">{me.role.replace("_", " ")}</p>
               </div>
+              <button
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                onClick={() => {
+                  setMenu(false);
+                  setPwOpen(true);
+                }}
+              >
+                <KeyRound size={15} /> Change password
+              </button>
               <button
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                 onClick={async () => {
@@ -103,6 +127,20 @@ export function Header() {
           )}
         </div>
       </div>
+      <Modal open={pwOpen} onClose={() => setPwOpen(false)} title="Change password">
+        <form className="space-y-4" onSubmit={changePassword}>
+          <Field label="New password (at least 8 characters)">
+            <input type="password" autoComplete="new-password" className={inputCls} value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} />
+          </Field>
+          <Field label="Confirm new password">
+            <input type="password" autoComplete="new-password" className={inputCls} value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setPwOpen(false)}>Cancel</Button>
+            <Button variant="primary">Change password</Button>
+          </div>
+        </form>
+      </Modal>
       <Modal open={adding} onClose={() => setAdding(false)} title="Quick add task">
         <TaskForm onDone={() => setAdding(false)} />
       </Modal>

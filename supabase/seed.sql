@@ -13,12 +13,12 @@ insert into public.teams (id, org_id, name) values
 -- users: (id, email, name, role, color)
 create temp table demo_users (id uuid, email text, full_name text, role public.app_role, color text, bias float);
 insert into demo_users values
-  ('10000000-0000-4000-a000-000000000001', 'admin@teamflow.test',     'Alex Admin',      'admin',          '#0f172a', 0),
-  ('10000000-0000-4000-a000-000000000002', 'manager@teamflow.test',   'Morgan Manager',  'senior_manager', '#4f46e5', 0),
-  ('10000000-0000-4000-a000-000000000003', 'supervisor.a@teamflow.test', 'Sam Santos (Supervisor A)', 'supervisor', '#0891b2', -0.05),
-  ('10000000-0000-4000-a000-000000000004', 'supervisor.b@teamflow.test', 'Bea Reyes (Supervisor B)',  'supervisor', '#7c3aed', 0.02),
-  ('10000000-0000-4000-a000-000000000005', 'supervisor.c@teamflow.test', 'Carlo Cruz (Supervisor C)', 'supervisor', '#db2777', 0.06),
-  ('10000000-0000-4000-a000-000000000006', 'supervisor.d@teamflow.test', 'Dana Lim (Supervisor D)',   'supervisor', '#ea580c', 0.14);
+  ('10000000-0000-4000-a000-000000000001', 'admin@teamflow.local',     'Alex Admin',      'admin',          '#0f172a', 0),
+  ('10000000-0000-4000-a000-000000000002', 'manager@teamflow.local',   'Morgan Manager',  'senior_manager', '#4f46e5', 0),
+  ('10000000-0000-4000-a000-000000000003', 'supervisor.a@teamflow.local', 'Sam Santos (Supervisor A)', 'supervisor', '#0891b2', -0.05),
+  ('10000000-0000-4000-a000-000000000004', 'supervisor.b@teamflow.local', 'Bea Reyes (Supervisor B)',  'supervisor', '#7c3aed', 0.02),
+  ('10000000-0000-4000-a000-000000000005', 'supervisor.c@teamflow.local', 'Carlo Cruz (Supervisor C)', 'supervisor', '#db2777', 0.06),
+  ('10000000-0000-4000-a000-000000000006', 'supervisor.d@teamflow.local', 'Dana Lim (Supervisor D)',   'supervisor', '#ea580c', 0.14);
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,

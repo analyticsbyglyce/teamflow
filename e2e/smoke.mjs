@@ -11,7 +11,7 @@ async function login(email, viewport = { width: 1440, height: 900 }) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("PAGE ERROR", email, e.message));
   await page.goto(`${BASE}/login`);
-  await page.fill('input[type="email"]', email);
+  await page.fill('input[autocomplete="username"]', email.replace(/@teamflow\.local$/, ""));
   await page.fill('input[type="password"]', "teamflow-demo");
   await page.click('button:has-text("Sign in")');
   await page.waitForURL("**/dashboard");
@@ -21,7 +21,7 @@ async function login(email, viewport = { width: 1440, height: 900 }) {
 const check = (cond, msg) => { if (!cond) { console.log("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); };
 
 // management opens the Team Board first, then a supervisor completes a task
-const mgr = await login("manager@teamflow.test");
+const mgr = await login("manager@teamflow.local");
 await mgr.waitForSelector("text=Needs attention");
 await mgr.screenshot({ path: `${OUT}/01-manager-dashboard.png`, fullPage: true });
 check(await mgr.locator("text=Supervisor performance").count() === 1, "manager dashboard renders performance table");
@@ -30,7 +30,7 @@ await mgr.goto(`${BASE}/team?layout=kanban`);
 await mgr.waitForSelector('section[aria-label="Completed column"]');
 const mgrCompletedBefore = Number(await mgr.locator('section[aria-label="Completed column"] header span.rounded-full').last().innerText());
 
-const sup = await login("supervisor.a@teamflow.test");
+const sup = await login("supervisor.a@teamflow.local");
 await sup.screenshot({ path: `${OUT}/02-supervisor-dashboard.png`, fullPage: true });
 await sup.goto(`${BASE}/board`);
 await sup.waitForSelector('section[aria-label="Not Started column"]');
@@ -72,7 +72,7 @@ await mgr.goto(`${BASE}/recurring`);
 await mgr.screenshot({ path: `${OUT}/05-recurring.png` });
 
 // mobile: status change without dragging
-const mob = await login("supervisor.b@teamflow.test", { width: 390, height: 844 });
+const mob = await login("supervisor.b@teamflow.local", { width: 390, height: 844 });
 await mob.goto(`${BASE}/board`);
 const sel = mob.locator('section[aria-label="Not Started column"] select').first();
 if (await sel.count()) {
@@ -82,3 +82,44 @@ if (await sel.count()) {
 }
 await mob.screenshot({ path: `${OUT}/06-mobile-board.png`, fullPage: true });
 await browser.close();
+
+// admin creates a username login in the app; the new user can sign in; deactivation blocks sign-in
+{
+  const b2 = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  const adminCtx = await b2.newContext({ viewport: { width: 1440, height: 900 } });
+  const admin = await adminCtx.newPage();
+  await admin.goto(`${BASE}/login`);
+  await admin.fill('input[autocomplete="username"]', "admin");
+  await admin.fill('input[type="password"]', "teamflow-demo");
+  await admin.click('button:has-text("Sign in")');
+  await admin.waitForURL("**/dashboard");
+  await admin.goto(`${BASE}/users`);
+  const uname = `e2e.${Date.now().toString(36)}`;
+  await admin.click('button:has-text("Add user")');
+  await admin.fill('input[placeholder="e.g. Maria Santos"]', "E2E Supervisor");
+  await admin.fill('input[placeholder="e.g. supervisor.a"]', uname);
+  const dialog = admin.locator('div[role="dialog"]');
+  const pw = await dialog.locator("input.font-mono").inputValue();
+  await dialog.locator('button:has-text("Create user")').click();
+  await admin.waitForSelector("text=User created");
+  check(await admin.locator(`text=Username: ${uname}`).count() === 1, "admin created username login in the app");
+  await admin.screenshot({ path: `${OUT}/07-users.png` });
+
+  const tryLogin = async () => {
+    const ctx = await b2.newContext();
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/login`);
+    await p.fill('input[autocomplete="username"]', uname);
+    await p.fill('input[type="password"]', pw);
+    await p.click('button:has-text("Sign in")');
+    const ok = await p.waitForURL("**/dashboard", { timeout: 8000 }).then(() => true, () => false);
+    await ctx.close();
+    return ok;
+  };
+  check(await tryLogin(), "new user signs in with username + password");
+  await admin.click('button:has-text("Done")');
+  await admin.locator("tr", { hasText: "E2E Supervisor" }).locator('button:has-text("Deactivate")').click();
+  await admin.waitForSelector("text=E2E Supervisor deactivated");
+  check(!(await tryLogin()), "deactivated user cannot sign in");
+  await b2.close();
+}

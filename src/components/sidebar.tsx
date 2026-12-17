@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  CalendarClock, ChevronsLeft, ChevronsRight, Columns3, LayoutDashboard, LayoutGrid, Repeat, Users,
+  CalendarClock, ChevronsLeft, ChevronsRight, Columns3, LayoutDashboard, LayoutGrid, Repeat, UserCog, Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isManagement } from "@/lib/types";
@@ -19,6 +19,7 @@ export function Sidebar() {
     { href: "/board", label: "My Board", icon: Columns3 },
     ...(mgmt ? [{ href: "/team", label: "Team Board", icon: Users }] : []),
     { href: "/recurring", label: mgmt ? "Recurring Deliverables" : "My Recurring Tasks", icon: Repeat },
+    ...(me.role === "admin" ? [{ href: "/users", label: "User Management", icon: UserCog }] : []),
   ];
   return (
     <aside

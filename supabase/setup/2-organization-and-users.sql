@@ -1,15 +1,26 @@
--- TeamFlow: create your organization and link users. Run AFTER 1-schema.sql.
--- Step A: create the 6 users first in Supabase > Authentication > Users > "Add user"
---         (tick "Auto Confirm User"), using the emails listed below.
--- Step B: edit the names/emails below, then Run this whole script.
+-- TeamFlow: create your organization and the first administrator. Run AFTER 1-schema.sql.
+--
+-- Step A: In Supabase > Authentication > Users > "Add user" > "Create new user", create ONE user:
+--           Email:    admin@teamflow.local      (this becomes the username "admin")
+--           Password: choose a strong password
+--           Tick "Auto Confirm User"
+-- Step B: Optionally edit the organization name / admin name below, then Run this script.
+-- Step C: Sign in to the app with username "admin". Add everyone else from User Management.
 
 do $$
 declare
   v_org uuid;
   v_team uuid;
-  r record;
-  missing text := '';
+  v_admin uuid;
 begin
+  select id into v_admin from auth.users where lower(email) = 'admin@teamflow.local';
+  if v_admin is null then
+    raise exception 'Create the user admin@teamflow.local in Authentication > Users first, then run again.';
+  end if;
+  if exists (select 1 from public.profiles where id = v_admin) then
+    raise exception 'Setup already done: admin@teamflow.local already has a profile.';
+  end if;
+
   insert into public.organizations (name, timezone, working_days)
   values ('My Department', 'Asia/Manila', '{1,2,3,4,5}') returning id into v_org;
 
@@ -22,27 +33,6 @@ begin
     ('Compliance', '#dc2626'), ('Administrative', '#64748b'), ('Escalations', '#e11d48'),
     ('Projects', '#4338ca'), ('Other', '#94a3b8')) v(n, c);
 
-  -- ===== EDIT THIS LIST: email, full name, role (admin | senior_manager | supervisor), avatar color =====
-  for r in select * from (values
-    ('head@yourcompany.com',         'Department Head', 'admin',          '#0f172a'),
-    ('senior.manager@yourcompany.com','Senior Manager', 'senior_manager', '#4f46e5'),
-    ('supervisor.a@yourcompany.com', 'Supervisor A',    'supervisor',     '#0891b2'),
-    ('supervisor.b@yourcompany.com', 'Supervisor B',    'supervisor',     '#7c3aed'),
-    ('supervisor.c@yourcompany.com', 'Supervisor C',    'supervisor',     '#db2777'),
-    ('supervisor.d@yourcompany.com', 'Supervisor D',    'supervisor',     '#ea580c')
-  ) as u(email, full_name, role, color)
-  loop
-    if not exists (select 1 from auth.users where lower(email) = lower(r.email)) then
-      missing := missing || r.email || ' ';
-      continue;
-    end if;
-    insert into public.profiles (id, org_id, team_id, full_name, email, role, avatar_color)
-    select id, v_org, case when r.role = 'admin' then null else v_team end,
-      r.full_name, email, r.role::public.app_role, r.color
-    from auth.users where lower(email) = lower(r.email);
-  end loop;
-
-  if missing <> '' then
-    raise exception 'Create these users in Authentication > Users first, then run again: %', missing;
-  end if;
+  insert into public.profiles (id, org_id, team_id, full_name, email, role, avatar_color)
+  values (v_admin, v_org, null, 'Administrator', 'admin@teamflow.local', 'admin', '#0f172a');
 end $$;

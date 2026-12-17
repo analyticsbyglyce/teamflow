@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { LayoutGrid } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { Button, Field, inputCls } from "@/components/ui";
+import { toLoginEmail } from "@/lib/usernames";
 
 const DEMO = [
-  ["Administrator", "admin@teamflow.test"],
-  ["Senior Manager", "manager@teamflow.test"],
-  ["Supervisor A", "supervisor.a@teamflow.test"],
-  ["Supervisor D", "supervisor.d@teamflow.test"],
+  ["Administrator", "admin"],
+  ["Senior Manager", "manager"],
+  ["Supervisor A", "supervisor.a"],
+  ["Supervisor D", "supervisor.d"],
 ];
 
 export default function LoginPage() {
@@ -23,9 +24,9 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const { error } = await getBrowserClient().auth.signInWithPassword({ email, password });
+    const { error } = await getBrowserClient().auth.signInWithPassword({ email: toLoginEmail(email), password });
     setLoading(false);
-    if (error) return setError(error.message);
+    if (error) return setError(error.message === "Invalid login credentials" ? "Wrong username or password" : error.message);
     router.replace("/dashboard");
     router.refresh();
   }
@@ -41,8 +42,8 @@ export default function LoginPage() {
         </div>
         <form onSubmit={signIn} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h1 className="text-lg font-semibold">Sign in</h1>
-          <Field label="Email">
-            <input className={inputCls} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label="Username">
+            <input className={inputCls} type="text" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Field label="Password">
             <input className={inputCls} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
