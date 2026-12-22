@@ -143,7 +143,8 @@ await browser.close();
   await ph.screenshot({ path: `${OUT}/08-ph-supervisor-board.png` });
   await ph.click('button:has-text("Quick Add")');
   const box = await ph.locator('div[role="dialog"] > div.relative').boundingBox();
-  check(box && box.width >= 700, `Quick Add opens as a large dialog (${Math.round(box?.width ?? 0)}px wide)`);
+  const vis = await ph.locator('div[role="dialog"] button:has-text("Create task")').isVisible();
+  check(box && box.width >= 700 && box.height >= 450 && vis, `Quick Add opens as a large dialog (${Math.round(box?.width ?? 0)}x${Math.round(box?.height ?? 0)}px, Create button visible: ${vis})`);
   await ph.screenshot({ path: `${OUT}/09-quick-add.png` });
 
   const us = await signIn("supervisor.d"); // US-based: no conversion needed

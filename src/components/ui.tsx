@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 
@@ -54,6 +55,8 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={cn("rounded-xl border border-slate-200 bg-white shadow-sm", className)}>{children}</div>;
 }
 
+const noopSubscribe = () => () => {};
+
 export function Modal({
   open,
   onClose,
@@ -85,8 +88,11 @@ export function Modal({
     }
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-  if (!open) return null;
-  return (
+  const client = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (!open || !client) return null;
+  // Rendered into <body> so a parent with a transform or backdrop blur (like the
+  // sticky header) cannot squeeze the full-screen dialog into its own box.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
       <div
@@ -107,7 +113,8 @@ export function Modal({
         </div>
         <div ref={bodyRef} className={cn("overflow-y-auto", size === "lg" ? "p-6" : "p-5")}>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
