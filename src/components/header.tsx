@@ -4,9 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { KeyRound, LogOut, Plus, RefreshCw, Search } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { isManagement } from "@/lib/types";
-import { nowInTz, tzLabel } from "@/lib/dates";
-import { format } from "date-fns";
-import { useApp } from "./app-context";
+import { TeamClock, useApp } from "./app-context";
 import { Avatar, Button, Field, inputCls, Modal } from "./ui";
 import { displayUsername } from "@/lib/usernames";
 import { TaskForm } from "./task-form";
@@ -22,7 +20,7 @@ const TITLES: Record<string, string> = {
 };
 
 export function Header() {
-  const { me, org } = useApp();
+  const { me } = useApp();
   const path = usePathname();
   const params = useSearchParams();
   const router = useRouter();
@@ -66,7 +64,7 @@ export function Header() {
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur md:px-6">
       <div className="min-w-0">
         <h1 className="truncate text-base font-semibold text-slate-900">{title}</h1>
-        <p className="hidden text-xs text-slate-500 sm:block">{format(nowInTz(), "EEEE, MMMM d, yyyy")} · team time {tzLabel(org.timezone)}</p>
+        <p className="hidden text-xs text-slate-500 sm:block"><TeamClock /></p>
       </div>
       <form
         className="relative ml-auto hidden w-64 md:block"
