@@ -3,17 +3,74 @@ import {
   addDays, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays, subMonths, subWeeks,
 } from "date-fns";
 
-export const ORG_TZ = process.env.NEXT_PUBLIC_ORG_TIMEZONE ?? "Asia/Manila";
+// The organization time zone defines work hours, "today", deadlines and recurring
+// generation. It is read from the organizations table on each request (server) and
+// when the app shell renders (browser). This app serves one organization.
+let orgTz = process.env.NEXT_PUBLIC_ORG_TIMEZONE ?? "America/New_York";
+// The signed-in person's own time zone, used only to show a converted local time.
+let userTz: string | null = null;
 
-export const nowInTz = () => new TZDate(Date.now(), ORG_TZ);
+export function setTimezones(org: string, user: string | null) {
+  orgTz = org;
+  userTz = user && user !== org ? user : null;
+}
+export const getOrgTz = () => orgTz;
+export const getUserTz = () => userTz;
+
+export const nowInTz = () => new TZDate(Date.now(), orgTz);
 export const ymd = (d: Date) => format(d, "yyyy-MM-dd");
 export const todayStr = () => ymd(nowInTz());
 
-/** Format a UTC timestamp in the organization timezone. */
-export function fmtTime(iso: string | null | undefined, pattern = "h:mm a") {
+/** Format a UTC timestamp in the organization time zone. */
+export function fmtTime(iso: string | null | undefined, pattern = "h:mm a", tz = orgTz) {
   if (!iso) return "";
-  return format(new TZDate(new Date(iso).getTime(), ORG_TZ), pattern);
+  return format(new TZDate(new Date(iso).getTime(), tz), pattern);
 }
+
+const FRIENDLY: Record<string, string> = {
+  "Asia/Manila": "PHT",
+  "America/New_York": "ET",
+  "America/Chicago": "CT",
+  "America/Denver": "MT",
+  "America/Los_Angeles": "PT",
+  "America/Phoenix": "MST",
+  "UTC": "UTC",
+};
+
+/** Short label for a time zone, e.g. "ET" or "PHT". */
+export function tzLabel(tz: string) {
+  if (FRIENDLY[tz]) return FRIENDLY[tz];
+  const part = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" })
+    .formatToParts(new Date())
+    .find((p) => p.type === "timeZoneName");
+  return part?.value ?? tz;
+}
+
+/**
+ * The same instant in the viewer's own time zone, when it differs from the
+ * organization's, e.g. "11:00 PM PHT". Empty when no conversion is needed.
+ */
+export function fmtLocal(iso: string | null | undefined, pattern = "h:mm a") {
+  if (!iso || !userTz) return "";
+  const local = new TZDate(new Date(iso).getTime(), userTz);
+  const org = new TZDate(new Date(iso).getTime(), orgTz);
+  const dayShift = format(local, "yyyy-MM-dd") !== format(org, "yyyy-MM-dd");
+  return `${format(local, dayShift && pattern === "h:mm a" ? "EEE h:mm a" : pattern)} ${tzLabel(userTz)}`;
+}
+
+/** Common time zones offered in settings. */
+export const TIMEZONES: { value: string; label: string }[] = [
+  { value: "America/New_York", label: "US Eastern (New York)" },
+  { value: "America/Chicago", label: "US Central (Chicago)" },
+  { value: "America/Denver", label: "US Mountain (Denver)" },
+  { value: "America/Phoenix", label: "US Arizona (Phoenix)" },
+  { value: "America/Los_Angeles", label: "US Pacific (Los Angeles)" },
+  { value: "Asia/Manila", label: "Philippines (Manila)" },
+  { value: "Europe/London", label: "UK (London)" },
+  { value: "Asia/Singapore", label: "Singapore" },
+  { value: "Australia/Sydney", label: "Australia Eastern (Sydney)" },
+  { value: "UTC", label: "UTC" },
+];
 
 export type Period =
   | "today" | "yesterday" | "this_week" | "last_week" | "this_month" | "last_month" | "last_30";

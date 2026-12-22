@@ -2,9 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { Category, Profile, Task } from "@/lib/types";
+import type { Category, Organization, Profile, Task } from "@/lib/types";
 import { TZDate } from "@date-fns/tz";
-import { boardRange, type BoardView, nowInTz, ORG_TZ, todayStr } from "@/lib/dates";
+import { boardRange, type BoardView, getOrgTz, nowInTz, setTimezones, todayStr } from "@/lib/dates";
 
 export const getContext = cache(async () => {
   const supabase = await createClient();
@@ -12,13 +12,15 @@ export const getContext = cache(async () => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const [{ data: me }, { data: people }, { data: categories }] = await Promise.all([
+  const [{ data: me }, { data: people }, { data: categories }, { data: org }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single<Profile>(),
     supabase.from("profiles").select("*").eq("is_active", true).order("full_name").returns<Profile[]>(),
     supabase.from("task_categories").select("id,name,color").order("name").returns<Category[]>(),
+    supabase.from("organizations").select("id,name,timezone,working_days").maybeSingle<Organization>(),
   ]);
-  if (!me) redirect("/login?error=no-profile");
-  return { supabase, me, people: people ?? [], categories: categories ?? [] };
+  if (!me || !org) redirect("/login?error=no-profile");
+  setTimezones(org.timezone, me.timezone);
+  return { supabase, me, org, people: people ?? [], categories: categories ?? [] };
 });
 
 /** Supervisors visible to the current user (management sees their team / org). */
@@ -71,5 +73,5 @@ export async function getBoardTasks(assigneeIds: string[], view: BoardView): Pro
 function startOfTodayIso() {
   // midnight in the org timezone, as UTC
   const n = nowInTz();
-  return new TZDate(n.getFullYear(), n.getMonth(), n.getDate(), ORG_TZ).toISOString();
+  return new TZDate(n.getFullYear(), n.getMonth(), n.getDate(), getOrgTz()).toISOString();
 }

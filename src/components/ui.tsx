@@ -60,12 +60,14 @@ export function Modal({
   title,
   children,
   side = false,
+  size = "md",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   side?: boolean;
+  size?: "md" | "lg";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -85,7 +87,7 @@ export function Modal({
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-50 flex p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
       <div
         ref={ref}
@@ -94,7 +96,7 @@ export function Modal({
           "relative z-10 flex max-h-full flex-col bg-white shadow-xl",
           side
             ? "ml-auto h-full w-full max-w-lg border-l border-slate-200"
-            : "m-auto w-full max-w-lg rounded-xl border border-slate-200",
+            : cn("m-auto w-full rounded-xl border border-slate-200", size === "lg" ? "max-w-3xl" : "max-w-lg"),
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
@@ -103,7 +105,7 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        <div ref={bodyRef} className="overflow-y-auto p-5">{children}</div>
+        <div ref={bodyRef} className={cn("overflow-y-auto", size === "lg" ? "p-6" : "p-5")}>{children}</div>
       </div>
     </div>
   );

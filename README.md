@@ -27,8 +27,15 @@ pg_cron) · dnd-kit · Recharts · React Hook Form + Zod · date-fns/tz · Vites
   concurrent runs; existing tasks are never modified, so completed history is never reset. pg_cron
   runs it every 15 minutes; the look-back window recovers missed runs. Management also has a **Sync**
   button.
-- **Time zones**: timestamps are stored in UTC; due dates/times are interpreted in the organization
-  time zone (default `Asia/Manila`, Mon–Fri working days).
+- **Time zones**: timestamps are stored in UTC. The **team time zone** (Settings, admin only; default
+  US Eastern, Mon–Fri) decides "today", deadlines, overdue status and when recurring tasks are created.
+  Each person can also set their **own** time zone (Settings, or the admin on User Management); they
+  then see every deadline in team time plus "Your time: …" in their local zone. Changing the team time
+  zone keeps the clock time of open tasks (10:00 AM stays 10:00 AM in the new zone) and never rewrites
+  completed or older tasks.
+- **Editing recurring deliverables**: choose *Today's and future tasks* or *Future tasks only*.
+  Only not-started occurrences are updated; started, blocked, completed and past ones are never
+  changed. To change a single day, open that task and edit its deadline.
 
 ## Local development
 
@@ -88,6 +95,11 @@ reason, reopen with reason, history preserved, late completion), excused tasks, 
    - `SUPABASE_SERVICE_ROLE_KEY` = the service_role / secret key (server-only; used only by User Management)
 5. In Supabase *Authentication → URL Configuration*, set the Site URL to your deployed address.
 6. Sign in with username `admin`, open **User Management**, and add everyone else.
+
+### Upgrading an existing database
+
+If your database was created before 2026-12-22, run `supabase/setup/upgrade-2026-12-22.sql` once in the
+SQL Editor, then set the team time zone in **Settings**.
 
 ### Logins and user management
 
@@ -150,7 +162,6 @@ management can reopen any time with a reason.
 ## Known limitations (deferred from the full spec)
 
 Calendar, notifications and reminders, Reports section with CSV/Excel/PDF exports, end-of-day
-snapshots and as-of reporting, holidays/leave calendars and shift schedules, editing a template's
-schedule (this/future occurrences), attachments and checklists, audit log UI, an org settings screen,
+snapshots and as-of reporting, holidays/leave calendars and shift schedules, attachments and checklists, audit log UI, an org settings screen,
 dark mode, and a full Playwright suite. Working days are configurable per organization in the
 database (`organizations.working_days`), not yet in the UI.

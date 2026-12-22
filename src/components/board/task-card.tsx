@@ -5,7 +5,7 @@ import { AlertTriangle, Check, Clock, Repeat, ShieldCheck } from "lucide-react";
 import { PRIORITY_STYLE, STATUSES, type Task, type TaskStatus } from "@/lib/types";
 import { fmtTime, todayStr } from "@/lib/dates";
 import { cn, isDueSoon, isOverdue } from "@/lib/utils";
-import { useApp } from "../app-context";
+import { LocalTime, OrgTz, useApp } from "../app-context";
 import { Avatar, Badge } from "../ui";
 
 export function TaskCard({
@@ -85,10 +85,12 @@ export function TaskCard({
           >
             <Clock size={12} />
             {overdue ? `Overdue · ${dueLabel}` : soon ? `Due soon · ${dueLabel}` : dueLabel}
+            <OrgTz />
             {late && <span className="text-red-600">· late</span>}
           </span>
           {showAssignee && assignee && <Avatar name={assignee.full_name} color={assignee.avatar_color} size={22} />}
         </div>
+        <LocalTime iso={task.due_at} className="mt-0.5 block text-[11px] text-slate-400" prefix="Your time: " />
       </div>
 
       {/* one-click complete (also works on touch, no dragging needed) */}

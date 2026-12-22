@@ -63,11 +63,12 @@ describe("recurrence rules", () => {
     expect((await occurrences(c, id)).map((o) => o.d)).toEqual(["2027-03-03", "2027-03-04", "2027-03-05"]);
   });
 
-  it("stores due_at in UTC from the org timezone (Asia/Manila, UTC+8)", async () => {
-    const id = await insertTemplate(c, { frequency: "daily", startDate: "2027-03-01", dueTime: "10:00" });
-    await generate(c, "2027-03-01", "2027-03-01");
-    const [o] = await occurrences(c, id);
-    expect(o.due_at.toISOString()).toBe("2027-03-01T02:00:00.000Z");
+  it("stores due_at in UTC from the org time zone, including daylight saving (US Eastern)", async () => {
+    const id = await insertTemplate(c, { frequency: "daily", startDate: "2027-03-12", dueTime: "10:00" });
+    await generate(c, "2027-03-12", "2027-03-15"); // DST starts Sun 2027-03-14
+    const occ = await occurrences(c, id);
+    expect(occ[0].due_at.toISOString()).toBe("2027-03-12T15:00:00.000Z"); // EST, UTC-5
+    expect(occ[3].due_at.toISOString()).toBe("2027-03-15T14:00:00.000Z"); // EDT, UTC-4
   });
 });
 

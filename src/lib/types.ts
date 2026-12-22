@@ -12,7 +12,10 @@ export type Profile = {
   role: Role;
   avatar_color: string;
   is_active: boolean;
+  timezone: string | null;
 };
+
+export type Organization = { id: string; name: string; timezone: string; working_days: number[] };
 
 export type Category = { id: string; name: string; color: string };
 

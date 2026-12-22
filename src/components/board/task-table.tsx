@@ -3,7 +3,7 @@ import { useState } from "react";
 import { fmtTime } from "@/lib/dates";
 import { STATUSES, STATUS_STYLE, PRIORITY_STYLE, type Task, type TaskStatus } from "@/lib/types";
 import { cn, isOverdue, shortName } from "@/lib/utils";
-import { useApp } from "../app-context";
+import { LocalTime, OrgTz, useApp } from "../app-context";
 import { Avatar, Badge, Button, Card } from "../ui";
 import { useTaskActions } from "./use-task-actions";
 import { StatusPrompts } from "./status-prompts";
@@ -54,7 +54,8 @@ export function TaskTable({ tasks: initial, showAssignee }: { tasks: Task[]; sho
                   <td className="px-3 py-2"><Badge className={PRIORITY_STYLE[t.priority]}>{t.priority}</Badge></td>
                   <td className="px-3 py-2 text-slate-600">{t.template_id ? "Recurring" : "One-time"}</td>
                   <td className={cn("whitespace-nowrap px-3 py-2", isOverdue(t) ? "font-medium text-red-600" : "text-slate-600")}>
-                    {fmtTime(t.due_at, "MMM d, h:mm a")}
+                    {fmtTime(t.due_at, "MMM d, h:mm a")}<OrgTz />
+                    <LocalTime iso={t.due_at} pattern="MMM d, h:mm a" className="block text-[11px] font-normal text-slate-400" />
                   </td>
                   <td className="px-3 py-2">
                     <select

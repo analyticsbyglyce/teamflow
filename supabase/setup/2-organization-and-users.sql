@@ -6,6 +6,7 @@
 --           Tick "Auto Confirm User"
 -- Step B: Optionally edit the organization name / admin name below, then Run this script.
 -- Step C: Sign in to the app with username "admin". Add everyone else from User Management.
+-- The team time zone (US Eastern here) can be changed later in Settings.
 
 do $$
 declare
@@ -22,7 +23,7 @@ begin
   end if;
 
   insert into public.organizations (name, timezone, working_days)
-  values ('My Department', 'Asia/Manila', '{1,2,3,4,5}') returning id into v_org;
+  values ('My Department', 'America/New_York', '{1,2,3,4,5}') returning id into v_org;
 
   insert into public.teams (org_id, name) values (v_org, 'Operations') returning id into v_team;
 

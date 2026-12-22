@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Repeat, ShieldCheck } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
-import { fmtTime } from "@/lib/dates";
+import { fmtTime, tzLabel } from "@/lib/dates";
 import { isManagement, PRIORITY_STYLE, STATUSES, STATUS_STYLE, type Priority, type Task, type TaskStatus } from "@/lib/types";
 import { cn, isOverdue } from "@/lib/utils";
-import { useApp } from "../app-context";
+import { LocalTime, OrgTz, useApp } from "../app-context";
 import { Avatar, Badge, Button, inputCls, Modal } from "../ui";
 import { useToast } from "../toast";
 
@@ -30,7 +30,7 @@ export function TaskDrawer({
 }
 
 function DrawerBody({ task, onMove, onClose }: { task: Task; onMove: (t: Task, to: TaskStatus) => void; onClose: () => void }) {
-  const { me, people, categories } = useApp();
+  const { me, org, people, categories } = useApp();
   const toast = useToast();
   const router = useRouter();
   const [history, setHistory] = useState<History[]>([]);
@@ -38,7 +38,9 @@ function DrawerBody({ task, onMove, onClose }: { task: Task; onMove: (t: Task, t
   const [comment, setComment] = useState("");
   const [editing, setEditing] = useState(false);
   const [excuseReason, setExcuseReason] = useState("");
-  const [draft, setDraft] = useState({ title: task.title, description: task.description ?? "", priority: task.priority, category_id: task.category_id ?? "" });
+  const origDate = fmtTime(task.due_at, "yyyy-MM-dd");
+  const origTime = fmtTime(task.due_at, "HH:mm");
+  const [draft, setDraft] = useState({ title: task.title, description: task.description ?? "", priority: task.priority, category_id: task.category_id ?? "", due_date: origDate, due_time: origTime });
   const mgmt = isManagement(me.role);
   const canEdit = mgmt || (task.assignee_id === me.id && task.source === "self");
   const person = (id: string | null) => people.find((p) => p.id === id);
@@ -78,6 +80,10 @@ function DrawerBody({ task, onMove, onClose }: { task: Task; onMove: (t: Task, t
       p_category_id: draft.category_id || null,
     });
     if (error) return toast({ kind: "error", message: error.message });
+    if (task.status !== "completed" && (draft.due_date !== origDate || draft.due_time !== origTime)) {
+      const r = await getBrowserClient().rpc("reschedule_task", { p_task: task.id, p_due_date: draft.due_date, p_due_time: draft.due_time });
+      if (r.error) return toast({ kind: "error", message: r.error.message });
+    }
     setEditing(false);
     toast({ kind: "success", message: "Task updated" });
     router.refresh();
@@ -110,6 +116,17 @@ function DrawerBody({ task, onMove, onClose }: { task: Task; onMove: (t: Task, t
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
+          {task.status !== "completed" && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-xs text-slate-500">Due date
+                <input type="date" className={inputCls} value={draft.due_date} onChange={(e) => setDraft({ ...draft, due_date: e.target.value })} />
+              </label>
+              <label className="text-xs text-slate-500">Due time ({tzLabel(org.timezone)})
+                <input type="time" className={inputCls} value={draft.due_time} onChange={(e) => setDraft({ ...draft, due_time: e.target.value })} />
+              </label>
+              {task.template_id && <p className="col-span-2 text-xs text-slate-500">Changing the deadline here affects this day only. Edit the recurring deliverable to change every day.</p>}
+            </div>
+          )}
           <div className="flex gap-2">
             <Button variant="primary" size="sm" onClick={saveEdit}>Save</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
@@ -162,7 +179,8 @@ function DrawerBody({ task, onMove, onClose }: { task: Task; onMove: (t: Task, t
         </div>
         <div>
           <dt className="text-xs text-slate-500">Due</dt>
-          <dd className={cn("mt-0.5", isOverdue(task) && "font-medium text-red-600")}>{fmtTime(task.due_at, "EEE, MMM d · h:mm a")}{isOverdue(task) && " (overdue)"}</dd>
+          <dd className={cn("mt-0.5", isOverdue(task) && "font-medium text-red-600")}>{fmtTime(task.due_at, "EEE, MMM d · h:mm a")}<OrgTz />{isOverdue(task) && " (overdue)"}
+            <LocalTime iso={task.due_at} pattern="EEE, MMM d · h:mm a" className="block text-xs font-normal text-slate-500" prefix="Your time: " /></dd>
         </div>
         <div>
           <dt className="text-xs text-slate-500">First started</dt>
@@ -171,7 +189,7 @@ function DrawerBody({ task, onMove, onClose }: { task: Task; onMove: (t: Task, t
         <div>
           <dt className="text-xs text-slate-500">Completed</dt>
           <dd className={cn("mt-0.5", late && "text-red-600")}>
-            {task.completed_at ? `${fmtTime(task.completed_at, "MMM d · h:mm a")}${late ? " (late)" : " (on time)"}` : "—"}
+            {task.completed_at ? <>{fmtTime(task.completed_at, "MMM d · h:mm a")}<OrgTz />{late ? " (late)" : " (on time)"}<LocalTime iso={task.completed_at} pattern="MMM d · h:mm a" className="block text-xs text-slate-500" prefix="Your time: " /></> : "—"}
           </dd>
         </div>
         <div>

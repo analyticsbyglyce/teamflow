@@ -5,7 +5,7 @@ import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { isManagement, type TaskStatus } from "@/lib/types";
-import { todayStr } from "@/lib/dates";
+import { todayStr, tzLabel } from "@/lib/dates";
 import { shortName } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { Button, Field, inputCls } from "./ui";
@@ -32,7 +32,7 @@ export function TaskForm({
   defaultAssignee?: string;
   initialStatus?: TaskStatus;
 }) {
-  const { me, supervisors, categories } = useApp();
+  const { me, org, supervisors, categories } = useApp();
   const mgmt = isManagement(me.role);
   const router = useRouter();
   const toast = useToast();
@@ -116,11 +116,11 @@ export function TaskForm({
           </div>
         </Field>
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Field label="Due date" error={formState.errors.due_date?.message}>
           <input type="date" className={inputCls} {...register("due_date")} />
         </Field>
-        <Field label="Due time">
+        <Field label={`Due time (team time, ${tzLabel(org.timezone)})`}>
           <input type="time" className={inputCls} {...register("due_time")} />
         </Field>
         <Field label="Priority">
@@ -141,7 +141,7 @@ export function TaskForm({
         </Field>
       </div>
       <Field label="Description (optional)">
-        <textarea rows={3} className={inputCls} {...register("description")} />
+        <textarea rows={5} className={inputCls} {...register("description")} />
       </Field>
       {mgmt && (
         <label className="flex items-center gap-2 text-sm text-slate-700">

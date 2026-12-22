@@ -5,6 +5,8 @@ import { KeyRound, Plus, UserCheck, UserX } from "lucide-react";
 import { changeRole, createUser, resetPassword, setUserActive } from "@/app/(app)/users/actions";
 import type { Profile, Role } from "@/lib/types";
 import { displayUsername } from "@/lib/usernames";
+import { TIMEZONES, tzLabel } from "@/lib/dates";
+import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { useApp } from "../app-context";
 import { Avatar, Badge, Button, Card, Field, inputCls, Modal } from "../ui";
@@ -20,7 +22,7 @@ function suggestPassword() {
 }
 
 export function UsersManager({ users, serviceKeyConfigured }: { users: Profile[]; serviceKeyConfigured: boolean }) {
-  const { me } = useApp();
+  const { me, org } = useApp();
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -62,6 +64,7 @@ export function UsersManager({ users, serviceKeyConfigured }: { users: Profile[]
               <th className="px-4 py-2 font-medium">Name</th>
               <th className="px-4 py-2 font-medium">Username</th>
               <th className="px-4 py-2 font-medium">Role</th>
+              <th className="px-4 py-2 font-medium">Local time zone</th>
               <th className="px-4 py-2 font-medium">Status</th>
               <th className="px-4 py-2 text-right font-medium">Actions</th>
             </tr>
@@ -84,6 +87,21 @@ export function UsersManager({ users, serviceKeyConfigured }: { users: Profile[]
                       className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs"
                     >
                       {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                    </select>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <select
+                      aria-label={`Time zone of ${u.full_name}`}
+                      value={u.timezone ?? ""}
+                      disabled={pending}
+                      onChange={(e) => run(async () => {
+                        const { error } = await getBrowserClient().rpc("set_user_timezone", { p_user: u.id, p_timezone: e.target.value || null });
+                        return error ? { ok: false, error: error.message } : { ok: true };
+                      }, "Time zone updated")}
+                      className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs"
+                    >
+                      <option value="">Team time ({tzLabel(org.timezone)})</option>
+                      {TIMEZONES.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}
                     </select>
                   </td>
                   <td className="px-4 py-2.5">

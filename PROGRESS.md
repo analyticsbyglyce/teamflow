@@ -21,13 +21,15 @@ Resume work from here across sessions. MVP scope agreed: 2–3 hours, core daily
 - [x] Excuse task (leave / cancellation) excluded from KPIs
 - [x] Seed: 6 users, 11 recurring deliverables each, ~60 days of history
 - [x] Username logins; admin User Management (create, reset password, role, deactivate); change own password
-- [x] 32 DB tests, lint, typecheck, production build, browser smoke test
+- [x] Team time zone + working days (Settings), per-person local time display, DST-safe
+- [x] Edit recurring deliverables (today+future / future only), reschedule a single task
+- [x] Larger Quick Add / task dialogs
+- [x] 39 DB tests, lint, typecheck, production build, browser smoke test
 
 ## Next (deferred from full spec)
 
-- [ ] Org settings screen (working days, time zone, teams)
+- [ ] Teams management screen
 - [ ] Holidays and leave calendars, shift schedules
-- [ ] Edit recurring template: this / this-and-future / future-only
 - [ ] Reports + CSV/Excel/PDF export, end-of-day snapshots, as-of reporting
 - [ ] Notifications and reminders
 - [ ] Calendar view

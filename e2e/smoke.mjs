@@ -123,3 +123,43 @@ await browser.close();
   check(!(await tryLogin()), "deactivated user cannot sign in");
   await b2.close();
 }
+
+// time zones, larger Quick Add, editing a recurring deliverable
+{
+  const b3 = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  const signIn = async (u) => {
+    const p = await (await b3.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await p.goto(`${BASE}/login`);
+    await p.fill('input[autocomplete="username"]', u);
+    await p.fill('input[type="password"]', "teamflow-demo");
+    await p.click('button:has-text("Sign in")');
+    await p.waitForURL("**/dashboard");
+    return p;
+  };
+  const ph = await signIn("supervisor.a"); // lives in Manila, works US Eastern hours
+  await ph.goto(`${BASE}/board`);
+  await ph.waitForSelector("text=Your time:");
+  check(await ph.locator("span", { hasText: /[AP]M ET/ }).count() > 0 && await ph.locator("span", { hasText: /Your time: .*PHT/ }).count() > 0, "PH supervisor sees team time (ET) and own local time (PHT)");
+  await ph.screenshot({ path: `${OUT}/08-ph-supervisor-board.png` });
+  await ph.click('button:has-text("Quick Add")');
+  const box = await ph.locator('div[role="dialog"] > div.relative').boundingBox();
+  check(box && box.width >= 700, `Quick Add opens as a large dialog (${Math.round(box?.width ?? 0)}px wide)`);
+  await ph.screenshot({ path: `${OUT}/09-quick-add.png` });
+
+  const us = await signIn("supervisor.d"); // US-based: no conversion needed
+  await us.goto(`${BASE}/board`);
+  check(await us.locator("text=Your time:").count() === 0, "US supervisor sees no extra conversion");
+
+  const mgr2 = await signIn("manager");
+  await mgr2.goto(`${BASE}/recurring`);
+  await mgr2.locator('button[aria-label="Edit Review Quality Scores"]').first().click();
+  const dlg = mgr2.locator('div[role="dialog"]');
+  await dlg.locator('input').first().fill("Review Quality Scores (updated)");
+  await dlg.locator('input[type="time"]').fill("13:00");
+  await mgr2.screenshot({ path: `${OUT}/10-edit-recurring.png` });
+  await dlg.locator('button:has-text("Save changes")').click();
+  await mgr2.waitForSelector("text=Recurring deliverable updated");
+  await mgr2.waitForTimeout(1000);
+  check(await mgr2.locator("text=Review Quality Scores (updated)").count() > 0, "manager edited a recurring deliverable");
+  await b3.close();
+}

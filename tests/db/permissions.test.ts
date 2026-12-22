@@ -22,7 +22,7 @@ async function oneOff(assignee: string, minutesFromNow: number, source = "manage
   const { rows } = await c.query(
     `insert into tasks (org_id, title, assignee_id, created_by, source, is_required, due_date, due_at)
      values ($1, 'Perm test', $2, $3, $4, true,
-       ((now() + make_interval(mins => $5)) at time zone 'Asia/Manila')::date,
+       ((now() + make_interval(mins => $5)) at time zone 'America/New_York')::date,
        now() + make_interval(mins => $5)) returning id`,
     [ORG, assignee, source === "self" ? assignee : USERS.manager, source, minutesFromNow],
   );

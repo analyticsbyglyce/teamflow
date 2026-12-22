@@ -4,8 +4,9 @@
 
 select setseed(0.42);
 
-insert into public.organizations (id, name) values
-  ('00000000-0000-4000-a000-000000000001', 'TeamFlow Demo Org');
+-- the team works US Eastern hours; three supervisors live in the Philippines
+insert into public.organizations (id, name, timezone) values
+  ('00000000-0000-4000-a000-000000000001', 'TeamFlow Demo Org', 'America/New_York');
 
 insert into public.teams (id, org_id, name) values
   ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-a000-000000000001', 'Operations');
@@ -144,6 +145,9 @@ select id, 'in_progress', 'blocked', blocker_reason, assignee_id, first_started_
 from public.tasks where status = 'blocked';
 
 update public.tasks set updated_at = greatest(created_at, coalesce(completed_at, first_started_at, created_at));
+
+update public.profiles set timezone = 'Asia/Manila'
+where email in ('supervisor.a@teamflow.local', 'supervisor.b@teamflow.local', 'supervisor.c@teamflow.local');
 
 drop table sim;
 drop table demo_templates;

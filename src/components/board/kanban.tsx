@@ -119,7 +119,7 @@ export function Kanban({
       </DndContext>
       <TaskDrawer task={open} onClose={() => setOpenId(null)} onMove={move} />
       <StatusPrompts prompt={prompt} onCancel={() => setPrompt(null)} onConfirm={(task, to, note) => { setPrompt(null); void apply(task, to, note); }} />
-      <Modal open={!!adding} onClose={() => setAdding(null)} title="New task">
+      <Modal open={!!adding} onClose={() => setAdding(null)} title="New task" size="lg">
         <TaskForm onDone={() => setAdding(null)} initialStatus={adding ?? undefined} defaultAssignee={defaultAssignee} />
       </Modal>
     </>
